@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101522">
+  <meta name="description" content="Deal Radar — organise et évalue tes bonnes affaires.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Deal Radar</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="logo">◈</div><div><strong>DEAL RADAR</strong><small>La chasse aux bonnes affaires</small></div></div>
+    <span class="live"><i></i> TABLEAU DE BORD</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">TON RADAR PERSONNEL</p>
+        <h1>Repère les<br><span>bonnes affaires.</span></h1>
+        <p class="sub">Centralise tes annonces et estime leur potentiel avant de prendre une décision.</p>
+      </div>
+      <div class="radar-art" aria-hidden="true"><div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div><b>✦</b></div>
+    </section>
+
+    <section class="stats">
+      <article class="stat"><span>Annonces suivies</span><strong id="count">0</strong><small>dans ton radar</small></article>
+      <article class="stat"><span>Budget max.</span><strong>30 €</strong><small>par article</small></article>
+      <article class="stat"><span>Potentiel total*</span><strong id="potential">0 €</strong><small>*estimations saisies</small></article>
+    </section>
+
+    <section class="section-head">
+      <div><p class="eyebrow">SÉLECTION PERSONNELLE</p><h2>Mes pépites <span class="spark">✦</span></h2></div>
+      <button class="primary" id="openForm">＋ Ajouter une annonce</button>
+    </section>
+
+    <section class="toolbar">
+      <label class="search">⌕ <input id="search" type="search" placeholder="Rechercher une marque, un article…"></label>
+      <select id="sort" aria-label="Trier les annonces">
+        <option value="score">Meilleur potentiel</option>
+        <option value="margin">Marge estimée</option>
+        <option value="price">Prix croissant</option>
+        <option value="recent">Plus récentes</option>
+      </select>
+    </section>
+
+    <section class="filters" id="filters">
+      <button class="chip active" data-filter="Toutes">Tout</button>
+      <button class="chip" data-filter="Vêtements">Vêtements</button>
+      <button class="chip" data-filter="Sneakers">Sneakers</button>
+      <button class="chip" data-filter="Électronique">Électronique</button>
+      <button class="chip" data-filter="Jeux & jouets">Jeux & jouets</button>
+      <button class="chip" data-filter="Autre">Autre</button>
+    </section>
+
+    <section id="dealList" class="deal-list"></section>
+    <section id="empty" class="empty">
+      <div class="empty-icon">⌕</div><h3>Ton radar est prêt.</h3>
+      <p>Ajoute une annonce pour calculer son potentiel et la retrouver ici.</p>
+      <button class="secondary" id="emptyAdd">Ajouter ma première annonce</button>
+    </section>
+
+    <section class="note">
+      <strong>À savoir</strong>
+      <p>Les prix de revente sont des estimations que tu saisis, pas des prix garantis. Vérifie l'état, l'authenticité, les frais, les ventes réellement conclues et les règles de la plateforme avant tout achat. Deal Radar ne se connecte pas à Vinted et ne récupère pas automatiquement ses annonces.</p>
+    </section>
+  </main>
+
+  <dialog id="dealDialog">
+    <form id="dealForm" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">NOUVELLE OPPORTUNITÉ</p><h2>Ajouter une annonce</h2></div><button type="button" class="close" id="closeForm" aria-label="Fermer">×</button></div>
+      <label>Nom de l'article<input name="title" required maxlength="70" placeholder="Ex. Veste vintage"></label>
+      <div class="two">
+        <label>Marque<input name="brand" maxlength="40" placeholder="Ex. Nike"></label>
+        <label>Catégorie<select name="category"><option>Vêtements</option><option>Sneakers</option><option>Électronique</option><option>Jeux & jouets</option><option>Autre</option></select></label>
+      </div>
+      <div class="two">
+        <label>Prix d'achat (€)<input name="price" required type="number" min="0" max="30" step="0.01" placeholder="20"></label>
+        <label>Revente estimée (€)<input name="resale" required type="number" min="0" step="0.01" placeholder="45"></label>
+      </div>
+      <div class="two">
+        <label>Frais estimés (€)<input name="fees" type="number" min="0" step="0.01" value="0"></label>
+        <label>État<select name="condition"><option>Neuf avec étiquette</option><option>Neuf sans étiquette</option><option>Très bon état</option><option>Bon état</option><option>État satisfaisant</option><option>À vérifier</option></select></label>
+      </div>
+      <label>Lien de l'annonce (facultatif)<input name="url" type="url" placeholder="https://…"></label>
+      <label>Notes / points à vérifier<textarea name="notes" rows="2" placeholder="Taille, défauts, preuve d'authenticité…"></textarea></label>
+      <p class="form-hint">Le budget maximum est de 30 €. Les frais doivent inclure les coûts que tu souhaites prendre en compte.</p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelForm">Annuler</button><button class="primary" type="submit">Enregistrer l'annonce</button></div>
+      <p class="error" id="formError" role="alert"></p>
+    </form>
+  </dialog>
+
+  <footer>DEAL RADAR <span>•</span> VERSION 1.0 <span>•</span> TES DONNÉES RESTENT SUR CET APPAREIL</footer>
+  <script src="app.js"></script>
+</body>
+</html>
