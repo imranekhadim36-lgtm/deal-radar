@@ -235,3 +235,149 @@ if (
 fill();
 permission();
 checkServer();
+
+// DEAL RADAR - CALCULATEUR CONNECTE AU SERVEUR
+
+const calculator = document.createElement("section");
+
+calculator.style.cssText = `
+  margin:20px 0;
+  padding:18px;
+  border:1px solid #444;
+  border-radius:14px;
+  background:#171923;
+  color:white;
+`;
+
+calculator.innerHTML = `
+  <h3>🧠 Analyse de rentabilité</h3>
+  <p>Calcule le potentiel d'une annonce.</p>
+
+  <label>Prix d'achat (€)</label>
+  <input id="drBuy" type="number" min="0.01"
+    step="0.01" value="15">
+
+  <label>Prix de revente estimé (€)</label>
+  <input id="drSell" type="number" min="0.01"
+    step="0.01" value="50">
+
+  <label>Livraison (€)</label>
+  <input id="drShipping" type="number" min="0"
+    step="0.01" value="0">
+
+  <label>Frais de plateforme (€)</label>
+  <input id="drFees" type="number" min="0"
+    step="0.01" value="0">
+
+  <label>Autres frais (€)</label>
+  <input id="drOther" type="number" min="0"
+    step="0.01" value="0">
+
+  <button id="drAnalyze" type="button">
+    Analyser la rentabilité
+  </button>
+
+  <div id="drResult" style="margin-top:15px">
+    En attente d'une analyse...
+  </div>
+`;
+
+if (serverPanel) {
+  serverPanel.parentNode.insertBefore(
+    calculator,
+    serverPanel.nextSibling
+  );
+}
+
+calculator.querySelectorAll("input").forEach(input => {
+  input.style.cssText = `
+    display:block;
+    box-sizing:border-box;
+    width:100%;
+    margin:7px 0 14px;
+    padding:11px;
+    border-radius:8px;
+  `;
+});
+
+const analyzeButton = $("#drAnalyze");
+
+analyzeButton.style.cssText = `
+  width:100%;
+  padding:13px;
+  border:0;
+  border-radius:9px;
+  background:#62d5e5;
+  color:#101522;
+  font-weight:bold;
+`;
+
+analyzeButton.addEventListener("click", async () => {
+  const result = $("#drResult");
+
+  const payload = {
+    purchasePrice: Number($("#drBuy").value),
+    resalePrice: Number($("#drSell").value),
+    shippingCost: Number($("#drShipping").value),
+    platformFees: Number($("#drFees").value),
+    otherCosts: Number($("#drOther").value)
+  };
+
+  if (
+    !Number.isFinite(payload.purchasePrice) ||
+    !Number.isFinite(payload.resalePrice) ||
+    payload.purchasePrice <= 0 ||
+    payload.resalePrice <= 0 ||
+    !Number.isFinite(payload.shippingCost) ||
+    !Number.isFinite(payload.platformFees) ||
+    !Number.isFinite(payload.otherCosts) ||
+    payload.shippingCost < 0 ||
+    payload.platformFees < 0 ||
+    payload.otherCosts < 0
+  ) {
+    result.textContent = "Vérifie les montants saisis.";
+    return;
+  }
+
+  analyzeButton.disabled = true;
+  result.textContent = "Analyse en cours...";
+
+  try {
+    const response = await fetch(
+      SERVER_URL + "/api/analyze",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Erreur serveur");
+    }
+
+    result.innerHTML = `
+      <h3>Résultat de l'analyse</h3>
+      <p>Coût total : <b>${data.totalCost.toFixed(2)} €</b></p>
+      <p>Revente estimée : <b>${data.resalePrice.toFixed(2)} €</b></p>
+      <p>Marge nette : <b>${data.netProfit.toFixed(2)} €</b></p>
+      <p>ROI : <b>${data.roi.toFixed(2)} %</b></p>
+      <p style="font-weight:bold">
+        ${data.profitable
+          ? "Rentabilité positive"
+          : "Rentabilité négative"}
+      </p>
+    `;
+
+  } catch (error) {
+    result.textContent =
+      "Erreur : " + error.message;
+  } finally {
+    analyzeButton.disabled = false;
+  }
+});
+
