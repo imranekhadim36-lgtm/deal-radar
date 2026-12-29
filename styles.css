@@ -1,1 +1,72 @@
 :root{color-scheme:dark;--bg:#0d1220;--panel:#151e2e;--line:#2c3b52;--text:#f4f7fb;--muted:#9eacc0;--cyan:#6bd9e9}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -8%,#203a55,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{height:68px;padding:0 max(16px,calc((100vw - 760px)/2));display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff18;position:sticky;top:0;background:#0d1220ed}header .brand{display:flex;gap:10px;align-items:center}header .brand>b{background:linear-gradient(135deg,#67d9e9,#8bafff);color:#091522;border-radius:12px;padding:7px 12px;font-size:23px}header strong,header small{display:block}header strong{letter-spacing:1.4px;font-size:13px}header small,header em{color:var(--muted);font-size:10px}header em{font-style:normal;letter-spacing:1px}main{max-width:760px;margin:auto;padding:22px 16px 40px}.hero,.panel,.notice{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:21px;margin-bottom:25px}.hero{background:linear-gradient(120deg,#182b40,#172032);padding:27px}.hero h1{font-size:clamp(36px,8vw,52px);line-height:1.03;margin:0;letter-spacing:-1.6px}.hero h1 span{color:var(--cyan)}.hero p:not(.eyebrow){color:#b5c3d3;font-size:13px;max-width:500px}.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--cyan);font-weight:800;margin:0 0 7px}h2{font-size:24px;margin:0 0 12px}.panel label{display:block;color:#c1ccda;font-size:12px;margin:13px 0}.panel label input:not([type=checkbox]),.panel select{display:block;width:100%;margin-top:5px;border:1px solid #35465e;border-radius:10px;background:#0d1625;color:white;padding:12px;font:inherit}.primary,.secondary{border:0;border-radius:10px;padding:11px 15px;font-weight:750;cursor:pointer}.primary{background:linear-gradient(100deg,#67d9e9,#8bafff);color:#091522;width:100%}.secondary{background:#26364b;border:1px solid #3b4e67;color:white}.wide{width:100%}#feedback{font-size:12px;color:#76e0ad;min-height:15px}.setting{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff16}.setting b,.setting small{display:block}.setting b{font-size:13px}.setting small,.hint{color:var(--muted);font-size:11px}.setting input[type=checkbox]{width:22px;height:22px;accent-color:#54c9d7}.setting button{font-size:11px;white-space:nowrap}.hint{margin:15px 0 0}.notice{background:#1a2535}.notice b{color:#f1c778;font-size:12px}.notice p{font-size:11px;color:#aebacc;margin:5px 0 0}footer{text-align:center;color:#64738a;font-size:10px;letter-spacing:1.4px;padding:10px 0 30px}@media(max-width:500px){main{padding:16px 13px}.hero{padding:22px}.panel{padding:16px}}
+
+/* DEAL RADAR — STYLE DU FORMULAIRE D'ANALYSE */
+
+#drBuy,
+#drSell,
+#drShipping,
+#drFees,
+#drOther {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin: 8px 0 18px;
+  background: #0f1724;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+#drBuy:focus,
+#drSell:focus,
+#drShipping:focus,
+#drFees:focus,
+#drOther:focus {
+  outline: none;
+  border-color: #60a5fa;
+}
+
+#drConfidence,
+#drDemand {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0 20px;
+  accent-color: #60a5fa;
+  cursor: pointer;
+}
+
+#drAnalyze {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#drAnalyze:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#drResult {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #0f1724;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+#drResult h3 {
+  color: #60a5fa;
+}
