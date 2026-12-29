@@ -1,387 +1,444 @@
 
+const SERVER_URL = "https://deal-radar-server.imrane-khadim36.workers.dev";
 const KEY = "deal-radar-v2";
 
-const SERVER_URL =
-  "https://deal-radar-server.imrane-khadim36.workers.dev";
+const $ = (selector) => document.querySelector(selector);
 
-const $ = s => document.querySelector(s);
-
-const defaults = {
-  budget: 30,
-  minProfit: 25,
-  minRoi: 100,
-  category: "Toutes",
-  brands: "",
-  reminders: true,
-  bigAlerts: true
-};
-
-let s = { ...defaults, ...load() };
-
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}");
-  } catch {
-    return {};
-  }
+function money(value) {
+  return Number(value).toLocaleString("fr-FR", {
+    style: "currency",
+    currency: "EUR"
+  });
 }
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(s));
+function numberValue(id) {
+  return Number($(id)?.value);
 }
 
-function fill() {
-  [
-    "budget",
-    "minProfit",
-    "minRoi",
-    "category",
-    "brands",
-    "reminders",
-    "bigAlerts"
-  ].forEach(k => {
-    const el = $("#" + k);
-    if (!el) return;
+function showMessage(element, message, type = "info") {
+  element.textContent = message;
+  element.dataset.type = type;
+}
 
-    if (k === "reminders" || k === "bigAlerts") {
-      el.checked = s[k];
-    } else {
-      el.value = s[k];
+async function api(path, options = {}) {
+  const response = await fetch(`${SERVER_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
     }
   });
-}
 
-function collect() {
-  const budget = Number($("#budget").value);
-  const minProfit = Number($("#minProfit").value);
-  const minRoi = Number($("#minRoi").value);
+  let data;
 
-  if (
-    !Number.isFinite(budget) || budget < 1 ||
-    !Number.isFinite(minProfit) || minProfit < 0 ||
-    !Number.isFinite(minRoi) || minRoi < 0
-  ) {
-    $("#feedback").textContent = "Vérifie les valeurs saisies.";
-    return;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Réponse invalide du serveur.");
   }
 
-  s = {
-    budget,
-    minProfit,
-    minRoi,
-    category: $("#category").value,
-    brands: $("#brands").value.trim(),
-    reminders: $("#reminders").checked,
-    bigAlerts: $("#bigAlerts").checked
-  };
+  if (!response.ok) {
+    throw new Error(data.error || "Erreur du serveur.");
+  }
 
-  save();
-  $("#feedback").textContent =
-    "Critères enregistrés sur cet appareil.";
+  return data;
 }
 
-$("#save").addEventListener("click", collect);
+// PARAMÈTRES DE L'APPLICATION
 
-["reminders", "bigAlerts"].forEach(k => {
-  $("#" + k).addEventListener("change", () => {
-    s[k] = $("#" + k).checked;
-    save();
-  });
-});
+function loadSettings() {
+  let saved = {};
 
-// CONNEXION AU SERVEUR CLOUDFARE
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  } catch {
+    saved = {};
+  }
+
+  const defaults = {
+    budget: 100,
+    minProfit: 10,
+    minRoi: 30,
+    category: "all",
+    brands: "",
+    reminders: true,
+    bigAlerts: true
+  };
+
+  const settings = { ...defaults, ...saved };
+
+  for (const id of ["budget", "minProfit", "minRoi", "category", "brands"]) {
+    const element = $(`#${id}`);
+    if (element && settings[id] !== undefined) {
+      element.value = settings[id];
+    }
+  }
+
+  for (const id of ["reminders", "bigAlerts"]) {
+    const element = $(`#${id}`);
+    if (element) element.checked = Boolean(settings[id]);
+  }
+
+  return settings;
+}
+
+function saveSettings() {
+  const settings = {};
+
+  for (const id of ["budget", "minProfit", "minRoi", "category", "brands"]) {
+    const element = $(`#${id}`);
+    if (element) settings[id] = element.value;
+  }
+
+  for (const id of ["reminders", "bigAlerts"]) {
+    const element = $(`#${id}`);
+    if (element) settings[id] = element.checked;
+  }
+
+  localStorage.setItem(KEY, JSON.stringify(settings));
+
+  const feedback = $("#feedback");
+  if (feedback) {
+    showMessage(feedback, "Paramètres enregistrés.", "success");
+  }
+}
+
+$("#save")?.addEventListener("click", saveSettings);
+
+// ÉTAT DU SERVEUR
 
 const serverPanel = document.createElement("section");
-
-serverPanel.id = "serverConnection";
-serverPanel.style.cssText = `
-  margin:16px 0;
-  padding:16px;
-  border:1px solid #444;
-  border-radius:14px;
-  background:#171923;
-  color:white;
-`;
-
+serverPanel.className = "panel";
 serverPanel.innerHTML = `
-  <div style="font-weight:bold;margin-bottom:8px">
-    DEAL RADAR — SERVEUR
-  </div>
-  <div id="serverState">Vérification en cours...</div>
-  <div id="serverDetails"
-       style="font-size:12px;opacity:.7;margin-top:8px"></div>
-  <button id="serverRetry" type="button"
-          style="margin-top:12px;padding:9px 14px">
-    Tester la connexion
-  </button>
+  <h2>Connexion au moteur</h2>
+  <p id="serverStatus">Vérification du serveur...</p>
+  <button id="serverRetry" type="button">Vérifier à nouveau</button>
 `;
 
-const anchor = $("#feedback") || $("#save");
+const main = $("main");
 
-if (anchor && anchor.parentNode) {
-  anchor.parentNode.insertBefore(
-    serverPanel,
-    anchor.nextSibling
-  );
-} else {
-  document.querySelector("main")?.appendChild(serverPanel);
+if (main) {
+  const feedback = $("#feedback");
+
+  if (feedback) {
+    feedback.parentNode.insertBefore(serverPanel, feedback.nextSibling);
+  } else {
+    main.appendChild(serverPanel);
+  }
 }
 
 async function checkServer() {
-  const state = $("#serverState");
-  const details = $("#serverDetails");
-  const retry = $("#serverRetry");
+  const status = $("#serverStatus");
+  if (!status) return;
 
-  if (!state || !details) return;
-
-  state.textContent = "Connexion en cours...";
-  details.textContent = "";
-
-  if (retry) retry.disabled = true;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  status.textContent = "Connexion en cours...";
 
   try {
-    const response = await fetch(
-      SERVER_URL + "/api/status",
-      {
-        method: "GET",
-        cache: "no-store",
-        signal: controller.signal
-      }
-    );
+    const data = await api("/api/status");
 
-    if (!response.ok) {
-      throw new Error("Erreur HTTP " + response.status);
-    }
-
-    const data = await response.json();
-
-    if (data.server !== "online") {
-      throw new Error("Statut serveur inattendu");
-    }
-
-    state.textContent = "🟢 Serveur connecté !";
-
-    details.textContent =
-      "Serveur : " + data.server +
-      " | Recherche : " + data.vintedSearch +
-      " | Notifications : " + data.notifications;
+    status.textContent =
+      `Serveur : ${data.server} | Analyse : ${data.analysis} | ` +
+      `Scoring : ${data.scoring} | Catalogue : ${data.catalog} | ` +
+      `Recherche Vinted : ${data.vintedSearch} | ` +
+      `Comparaison des prix : ${data.priceComparison} | ` +
+      `Notifications : ${data.notifications}`;
 
   } catch (error) {
-    state.textContent = "🔴 Serveur inaccessible";
-
-    details.textContent =
-      error.name === "AbortError"
-        ? "Le serveur met trop de temps à répondre."
-        : error.message;
-  } finally {
-    clearTimeout(timeout);
-    if (retry) retry.disabled = false;
+    status.textContent = `Connexion impossible : ${error.message}`;
   }
 }
 
 $("#serverRetry")?.addEventListener("click", checkServer);
+checkServer();
 
-// NOTIFICATIONS
+// CALCULATEUR ET SCORING
 
-function permission() {
-  const p = "Notification" in window
-    ? Notification.permission
-    : "unsupported";
+const analysisPanel = document.createElement("section");
+analysisPanel.className = "panel";
+analysisPanel.innerHTML = `
+  <h2>Analyse d'une opportunité</h2>
+  <p>Renseigne les informations de l'annonce pour calculer sa rentabilité et obtenir un score indicatif.</p>
 
-  $("#permission").textContent =
-    p === "granted" ? "Autorisées" :
-    p === "denied" ? "Bloquées dans les réglages" :
-    p === "unsupported" ? "Non prises en charge" :
-    "Pas encore autorisées";
+  <label for="drCategory">Catégorie</label>
+  <select id="drCategory">
+    <option value="sneakers">Sneakers</option>
+    <option value="vetements">Vêtements</option>
+  </select>
 
-  $("#allow").disabled =
-    p === "granted" || p === "unsupported";
+  <label for="drBrand">Marque</label>
+  <select id="drBrand">
+    <option value="">Chargement du catalogue...</option>
+  </select>
+
+  <label for="drCondition">État de l'article</label>
+  <select id="drCondition">
+    <option value="neuf">Neuf</option>
+    <option value="excellent" selected>Excellent</option>
+    <option value="tres_bon">Très bon</option>
+    <option value="bon">Bon</option>
+    <option value="acceptable">Acceptable</option>
+  </select>
+
+  <label for="drBuy">Prix d'achat (€)</label>
+  <input id="drBuy" type="number" min="0.01" step="0.01" value="20">
+
+  <label for="drSell">Prix de revente estimé (€)</label>
+  <input id="drSell" type="number" min="0.01" step="0.01" value="60">
+
+  <label for="drShipping">Frais de livraison (€)</label>
+  <input id="drShipping" type="number" min="0" step="0.01" value="3">
+
+  <label for="drFees">Frais de plateforme (€)</label>
+  <input id="drFees" type="number" min="0" step="0.01" value="2">
+
+  <label for="drOther">Autres frais (€)</label>
+  <input id="drOther" type="number" min="0" step="0.01" value="0">
+
+  <hr>
+
+  <h3>Estimations provisoires</h3>
+  <p>Ces deux valeurs sont manuelles pour le moment. Elles ne sont pas calculées à partir des ventes réelles.</p>
+
+  <label for="drConfidence">Fiabilité de ton estimation : <span id="drConfidenceValue">50</span>/100</label>
+  <input id="drConfidence" type="range" min="0" max="100" value="50">
+
+  <label for="drDemand">Demande estimée : <span id="drDemandValue">50</span>/100</label>
+  <input id="drDemand" type="range" min="0" max="100" value="50">
+
+  <button id="drAnalyze" type="button">Analyser l'opportunité</button>
+  <div id="drResult" aria-live="polite"></div>
+`;
+
+if (main) {
+  main.appendChild(analysisPanel);
 }
 
-$("#allow").addEventListener("click", async () => {
-  if ("Notification" in window) {
-    await Notification.requestPermission();
-    permission();
+const categorySelect = $("#drCategory");
+const brandSelect = $("#drBrand");
+
+let catalog = null;
+
+async function loadCatalog() {
+  try {
+    const data = await api("/api/catalog");
+
+    if (!data.success || !data.categories) {
+      throw new Error("Catalogue indisponible.");
+    }
+
+    catalog = data.categories;
+    updateBrands();
+
+  } catch (error) {
+    brandSelect.innerHTML = "";
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Catalogue indisponible";
+    brandSelect.appendChild(option);
+
+    showMessage($("#drResult"), error.message, "error");
+  }
+}
+
+function updateBrands() {
+  if (!catalog || !brandSelect) return;
+
+  const category = categorySelect.value;
+  const brands = catalog[category] || [];
+
+  brandSelect.innerHTML = "";
+
+  for (const brand of brands) {
+    const option = document.createElement("option");
+    option.value = brand;
+    option.textContent = brand;
+    brandSelect.appendChild(option);
+  }
+}
+
+categorySelect?.addEventListener("change", updateBrands);
+
+$("#drConfidence")?.addEventListener("input", (event) => {
+  $("#drConfidenceValue").textContent = event.target.value;
+});
+
+$("#drDemand")?.addEventListener("input", (event) => {
+  $("#drDemandValue").textContent = event.target.value;
+});
+
+function resultLine(label, value) {
+  const p = document.createElement("p");
+  const strong = document.createElement("strong");
+  strong.textContent = `${label} : `;
+  p.append(strong, document.createTextNode(value));
+  return p;
+}
+
+function displayScore(data) {
+  const result = $("#drResult");
+  result.innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = `${data.score}/100 — ${data.verdict}`;
+  result.appendChild(heading);
+
+  result.appendChild(resultLine(
+    "Marge nette estimée",
+    money(data.financial.netProfit)
+  ));
+
+  result.appendChild(resultLine(
+    "Coût total",
+    money(data.financial.totalCost)
+  ));
+
+  result.appendChild(resultLine(
+    "ROI",
+    `${data.financial.roi} %`
+  ));
+
+  const breakdownTitle = document.createElement("h4");
+  breakdownTitle.textContent = "Détail du score";
+  result.appendChild(breakdownTitle);
+
+  const labels = {
+    profit: "Rentabilité",
+    roi: "Retour sur investissement",
+    confidence: "Fiabilité estimée",
+    demand: "Demande estimée",
+    condition: "État de l'article"
+  };
+
+  for (const [key, label] of Object.entries(labels)) {
+    result.appendChild(resultLine(
+      label,
+      `${data.breakdown[key]} points`
+    ));
+  }
+
+  result.appendChild(resultLine("Attention", data.warning));
+
+  if (!data.financial.profitable) {
+    result.appendChild(resultLine(
+      "Alerte",
+      "Cette opération est actuellement déficitaire."
+    ));
+  }
+}
+
+$("#drAnalyze")?.addEventListener("click", async () => {
+  const button = $("#drAnalyze");
+  const result = $("#drResult");
+
+  const payload = {
+    category: categorySelect.value,
+    brand: brandSelect.value,
+    condition: $("#drCondition").value,
+    purchasePrice: numberValue("#drBuy"),
+    resalePrice: numberValue("#drSell"),
+    shippingCost: numberValue("#drShipping"),
+    platformFees: numberValue("#drFees"),
+    otherCosts: numberValue("#drOther"),
+    confidence: numberValue("#drConfidence"),
+    demand: numberValue("#drDemand")
+  };
+
+  const numericValues = [
+    payload.purchasePrice,
+    payload.resalePrice,
+    payload.shippingCost,
+    payload.platformFees,
+    payload.otherCosts,
+    payload.confidence,
+    payload.demand
+  ];
+
+  if (
+    !payload.brand ||
+    numericValues.some(value => !Number.isFinite(value) || value < 0) ||
+    payload.purchasePrice <= 0 ||
+    payload.resalePrice <= 0 ||
+    payload.confidence > 100 ||
+    payload.demand > 100
+  ) {
+    showMessage(result, "Vérifie les informations saisies.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Analyse en cours...";
+  result.textContent = "";
+
+  try {
+    const data = await api("/api/score", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    displayScore(data);
+
+  } catch (error) {
+    showMessage(result, error.message, "error");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Analyser l'opportunité";
   }
 });
 
-$("#test").addEventListener("click", () => {
-  if (
-    !("Notification" in window) ||
-    Notification.permission !== "granted"
-  ) {
+loadCatalog();
+
+// NOTIFICATIONS LOCALES
+
+$("#permission")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) {
+    alert("Les notifications ne sont pas disponibles sur ce navigateur.");
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+
+  alert(
+    permission === "granted"
+      ? "Autorisation des notifications accordée."
+      : "Autorisation des notifications non accordée."
+  );
+});
+
+$("#allow")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+
+  const permission = await Notification.requestPermission();
+
+  if (permission === "granted") {
+    new Notification("Deal Radar", {
+      body: "Les notifications sont activées sur cet appareil."
+    });
+  }
+});
+
+$("#test")?.addEventListener("click", () => {
+  if (!("Notification" in window)) {
+    alert("Notifications non disponibles.");
+    return;
+  }
+
+  if (Notification.permission !== "granted") {
     alert("Autorise d'abord les notifications.");
     return;
   }
 
-  new Notification("Deal Radar — test", {
-    body: "Les notifications de test fonctionnent.",
-    icon: "./icon.svg"
+  new Notification("Deal Radar — Test", {
+    body: "La notification de test fonctionne."
   });
 });
 
 // SERVICE WORKER
 
-if (
-  "serviceWorker" in navigator &&
-  location.protocol.startsWith("http")
-) {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(error => console.error(error));
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("Service worker :", error);
+    });
+  });
 }
-
-fill();
-permission();
-checkServer();
-
-// DEAL RADAR - CALCULATEUR CONNECTE AU SERVEUR
-
-const calculator = document.createElement("section");
-
-calculator.style.cssText = `
-  margin:20px 0;
-  padding:18px;
-  border:1px solid #444;
-  border-radius:14px;
-  background:#171923;
-  color:white;
-`;
-
-calculator.innerHTML = `
-  <h3>🧠 Analyse de rentabilité</h3>
-  <p>Calcule le potentiel d'une annonce.</p>
-
-  <label>Prix d'achat (€)</label>
-  <input id="drBuy" type="number" min="0.01"
-    step="0.01" value="15">
-
-  <label>Prix de revente estimé (€)</label>
-  <input id="drSell" type="number" min="0.01"
-    step="0.01" value="50">
-
-  <label>Livraison (€)</label>
-  <input id="drShipping" type="number" min="0"
-    step="0.01" value="0">
-
-  <label>Frais de plateforme (€)</label>
-  <input id="drFees" type="number" min="0"
-    step="0.01" value="0">
-
-  <label>Autres frais (€)</label>
-  <input id="drOther" type="number" min="0"
-    step="0.01" value="0">
-
-  <button id="drAnalyze" type="button">
-    Analyser la rentabilité
-  </button>
-
-  <div id="drResult" style="margin-top:15px">
-    En attente d'une analyse...
-  </div>
-`;
-
-// CORRECTION : INSERTION DIRECTE DANS MAIN
-
-const main = document.querySelector("main");
-
-if (main) {
-  main.appendChild(calculator);
-} else {
-  document.body.appendChild(calculator);
-}
-
-calculator.querySelectorAll("input").forEach(input => {
-  input.style.cssText = `
-    display:block;
-    box-sizing:border-box;
-    width:100%;
-    margin:7px 0 14px;
-    padding:11px;
-    border-radius:8px;
-  `;
-});
-
-const analyzeButton = $("#drAnalyze");
-
-analyzeButton.style.cssText = `
-  width:100%;
-  padding:13px;
-  border:0;
-  border-radius:9px;
-  background:#62d5e5;
-  color:#101522;
-  font-weight:bold;
-`;
-
-analyzeButton.addEventListener("click", async () => {
-  const result = $("#drResult");
-
-  const payload = {
-    purchasePrice: Number($("#drBuy").value),
-    resalePrice: Number($("#drSell").value),
-    shippingCost: Number($("#drShipping").value),
-    platformFees: Number($("#drFees").value),
-    otherCosts: Number($("#drOther").value)
-  };
-
-  if (
-    !Number.isFinite(payload.purchasePrice) ||
-    !Number.isFinite(payload.resalePrice) ||
-    payload.purchasePrice <= 0 ||
-    payload.resalePrice <= 0 ||
-    !Number.isFinite(payload.shippingCost) ||
-    !Number.isFinite(payload.platformFees) ||
-    !Number.isFinite(payload.otherCosts) ||
-    payload.shippingCost < 0 ||
-    payload.platformFees < 0 ||
-    payload.otherCosts < 0
-  ) {
-    result.textContent = "Vérifie les montants saisis.";
-    return;
-  }
-
-  analyzeButton.disabled = true;
-  result.textContent = "Analyse en cours...";
-
-  try {
-    const response = await fetch(
-      SERVER_URL + "/api/analyze",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Erreur serveur");
-    }
-
-    result.innerHTML = `
-      <h3>Résultat de l'analyse</h3>
-      <p>Coût total : <b>${data.totalCost.toFixed(2)} €</b></p>
-      <p>Revente estimée : <b>${data.resalePrice.toFixed(2)} €</b></p>
-      <p>Marge nette : <b>${data.netProfit.toFixed(2)} €</b></p>
-      <p>ROI : <b>${data.roi.toFixed(2)} %</b></p>
-      <p style="font-weight:bold">
-        ${data.profitable
-          ? "Rentabilité positive"
-          : "Rentabilité négative"}
-      </p>
-    `;
-
-  } catch (error) {
-    result.textContent =
-      "Erreur : " + error.message;
-  } finally {
-    analyzeButton.disabled = false;
-  }
-});
