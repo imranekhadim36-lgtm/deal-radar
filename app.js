@@ -118,11 +118,13 @@ serverPanel.innerHTML = `
 
 const anchor = $("#feedback") || $("#save");
 
-if (anchor) {
+if (anchor && anchor.parentNode) {
   anchor.parentNode.insertBefore(
     serverPanel,
     anchor.nextSibling
   );
+} else {
+  document.querySelector("main")?.appendChild(serverPanel);
 }
 
 async function checkServer() {
@@ -282,11 +284,14 @@ calculator.innerHTML = `
   </div>
 `;
 
-if (serverPanel) {
-  serverPanel.parentNode.insertBefore(
-    calculator,
-    serverPanel.nextSibling
-  );
+// CORRECTION : INSERTION DIRECTE DANS MAIN
+
+const main = document.querySelector("main");
+
+if (main) {
+  main.appendChild(calculator);
+} else {
+  document.body.appendChild(calculator);
 }
 
 calculator.querySelectorAll("input").forEach(input => {
@@ -380,4 +385,3 @@ analyzeButton.addEventListener("click", async () => {
     analyzeButton.disabled = false;
   }
 });
-
